@@ -31,9 +31,9 @@ Animation math is in `src/effects.ts`; consumer repaint scheduling determines wh
 
 The package's visibility geometry is 2D and projection-independent. `Position` currently serves more than one coordinate meaning; establish units and defaults before publishing optional height/receiver contracts.
 
-- [ ] Define optional emitter and receiver geometry plus pure distance and diffuse-facing calculations, with explicit coordinate units, defaults and compatibility behavior.
-- [ ] Keep projection, floor/wall classification, canvas drawing, presets and asset measurements in consumers; do not choose game-specific heights or receiver shapes here.
-- [ ] Export contracts and helpers through `src/index.ts`; test geometry with synthetic values and no game/scene dependencies.
+- [x] Define optional emitter and receiver geometry plus pure distance and diffuse-facing calculations, with explicit coordinate units, defaults and compatibility behavior. (Done in 0.3.0: `src/geometry.ts` — `Vec3`/`EmitterGeometry`/`ReceiverGeometry` in world pixels with the floor plane at z = 0, `DEFAULT_EMITTER_HEIGHT_PX = 0`, an omitted receiver normal means facing 1, so a floor-plane emitter with a normal-less receiver reproduces `lightFalloffAt` exactly; `emitterPosition3D`, `distance3D`, `diffuseFacing`, `surfaceIllumination` returning `{ distance, falloff, facing, scalar }`.)
+- [x] Keep projection, floor/wall classification, canvas drawing, presets and asset measurements in consumers; do not choose game-specific heights or receiver shapes here. (The module takes plain points/normals only; no wall/floor vocabulary, no presets.)
+- [x] Export contracts and helpers through `src/index.ts`; test geometry with synthetic values and no game/scene dependencies. (`src/geometry.test.ts` covers 2D-compatibility equivalence, 3D distance/facing, wall-side facing and away-side darkness, degenerate/zero/NaN cases and range boundaries; boundary and public-surface tests pass.)
 
 **Handoff and acceptance:** Scene consumers project the returned calculation into their surfaces, while the game supplies authored measurements. Verify distance and facing math, degenerate/zero-distance cases, coordinate-unit conversions and behavior when optional geometry is absent. Height calculations must not change visibility or opaque-cell penetration semantics.
 
@@ -63,7 +63,7 @@ Build optional shadow computation on the M3 geometry contract and profile it bef
 - [ ] Keep the package dependency-free and callback/environment-driven; add no game, scene, canvas, Svelte or i18n imports.
 - [ ] Export each intended API only through `src/index.ts`; update `README.md` contracts and examples with the implementation, including the actual `animatedLightSignature(light, timeMs)` signature when that API is changed.
 - [ ] Add synthetic-environment and boundary/public-surface coverage for each new contract; package tests establish math and geometry, not renderer appearance or raster performance.
-- [x] Coordinate package release/version and consumer adoption before relying on new fields or changing visual defaults: v0.2.0 is published and the game consumes `^0.2.0` (falloff profiles resolved into scene light views; interpolated flicker API available, game adoption pending). Game acceptance and implementation ownership are in the [matching game milestones](../drakriddarna/TODO-lighting.md).
+- [x] Coordinate package release/version and consumer adoption before relying on new fields or changing visual defaults: v0.3.0 is published and adds the M3 surface-geometry contracts (`Vec3`, `EmitterGeometry`, `ReceiverGeometry`, `SurfaceSample`, `DEFAULT_EMITTER_HEIGHT_PX`, `emitterPosition3D`, `distance3D`, `diffuseFacing`, `surfaceIllumination`); the game currently consumes `^0.2.0` (falloff profiles resolved into scene light views; interpolated flicker API available, game adoption pending). Game acceptance and implementation ownership are in the [matching game milestones](../drakriddarna/TODO-lighting.md).
 
 ## Cache safety — existing proposal
 

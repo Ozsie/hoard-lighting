@@ -101,6 +101,34 @@ intensity and animation scale as before — and no falloff choice softens
 or changes the hard visibility polygon. Gradient construction, CSS-color
 parsing/alpha and compositing remain renderer concerns.
 
+## Height-aware surface geometry
+
+Optional emitter/receiver contracts plus pure distance and diffuse-facing
+math, for consumers that shade surfaces at different heights (floors,
+wall faces, ceilings) — the package itself never decides what a wall or
+a floor is.
+
+**Coordinate units.** All 3D coordinates (`Vec3`) are in world pixels —
+the same unit as `cellSize` and the 2D world plane. The floor plane is
+`z = 0` and `z` grows upward, so a light's 2D glow center lifts to 3D as
+`(center.x, center.y, heightPx)` via `emitterPosition3D`.
+
+**Defaults and compatibility.** An emitter without a height sits on the
+floor plane (`DEFAULT_EMITTER_HEIGHT_PX` = 0), so the 3D distance equals
+the 2D one. A receiver without a `normal` is treated as fully facing the
+emitter (facing = 1). With both absent, `surfaceIllumination` returns
+exactly `lightFalloffAt(light, cellSize, distance2D, profile)` — the
+current 2D behavior, bit-for-bit. An unnamed profile stays the
+compatibility `legacy` default. These calculations are pure surface
+shading: they take no environment and never touch the visibility polygon,
+occlusion or any blocking semantics.
+
+```ts
+const emitter = { position: emitterPosition3D(light, cellSize, timeMs, heightPx) };
+const floor = surfaceIllumination(light, emitter, { point: { x, y, z: 0 }, normal: { x: 0, y: 0, z: 1 } }, cellSize, 'smooth');
+// floor.scalar = falloff(3D distance) * facing, in [0, 1] before intensity
+```
+
 ## Animation timing
 
 Effects are evaluated at a time you supply, in one of two timings (the
@@ -194,6 +222,15 @@ within one frame recomputes on every switch.
 | `falloffScalar(profile, t)`                                                                           | The falloff scalar in [0, 1] at normalized distance `t` (0 center, 1 radius edge); out-of-range clamps, NaN reads as 0                                        |
 | `lightFalloffAt(light, cellSize, distancePx, profile?)`                                               | The falloff scalar at a world-pixel distance from the light center; zero/invalid radius means no reach beyond the center                                     |
 | `sampleFalloffProfile(profile, sampleCount)`                                                          | The profile sampled into `sampleCount` evenly spaced scalars from center to edge — a lookup table for gradient stops                                         |
+| `Vec3`                                                                                                | A point or direction in 3D world space, in world pixels (floor plane z = 0, z grows upward)                                                                 |
+| `EmitterGeometry`                                                                                     | An emitter's 3D position in world pixels                                                                                                                     |
+| `ReceiverGeometry`                                                                                    | A receiver sample point in 3D world space plus its optional outward surface normal (omitted = fully facing, the 2D compatibility default)                    |
+| `DEFAULT_EMITTER_HEIGHT_PX`                                                                           | The default emitter height above the floor plane: 0                                                                                                          |
+| `emitterPosition3D(light, cellSize, timeMs?, heightPx?)`                                              | The light's glow center lifted to 3D: `(center.x, center.y, heightPx)` in world pixels                                                                      |
+| `distance3D(a, b)`                                                                                    | The 3D distance between two points, in world pixels                                                                                                          |
+| `diffuseFacing(normal, from, to)`                                                                     | The clamped Lambert cosine of the normal toward a point, in [0, 1]; zero normal = 0, co-located = 1, non-finite = 0                                          |
+| `surfaceIllumination(light, emitter, receiver, cellSize, profile?)`                                   | One receiver sampled against one emitter: `{ distance, falloff, facing, scalar }` — pure surface shading, no occlusion or visibility effect                   |
+| `SurfaceSample`                                                                                       | The result of `surfaceIllumination`: 3D distance, falloff scalar, diffuse facing and their product, all in [0, 1]                                            |
 | `hash01(n)`                                                                                           | A deterministic pseudo-random value in [0, 1) — flicker and sparkles render the same at the same instant                                                     |
 | `lightCenter(light, cellSize, timeMs?)`                                                               | The glow center in world pixels: the cell center, shifted by the alignment, plus the sway offset                                                             |
 | `isCeilingLight(light)`                                                                               | Whether the light shines down from above — fully illuminating and ignoring actors                                                                            |

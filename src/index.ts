@@ -20,6 +20,19 @@ export {
   sampleFalloffProfile,
 } from './falloff';
 export {
+  DEFAULT_EMITTER_HEIGHT_PX,
+  diffuseFacing,
+  distance3D,
+  emitterPosition3D,
+  surfaceIllumination,
+} from './geometry';
+export type {
+  EmitterGeometry,
+  ReceiverGeometry,
+  SurfaceSample,
+  Vec3,
+} from './geometry';
+export {
   DEFAULT_LIGHT_COLOR,
   DEFAULT_LIGHT_INTENSITY,
   DEFAULT_LIGHT_RADIUS,
