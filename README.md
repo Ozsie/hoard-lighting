@@ -129,6 +129,28 @@ const floor = surfaceIllumination(light, emitter, { point: { x, y, z: 0 }, norma
 // floor.scalar = falloff(3D distance) * facing, in [0, 1] before intensity
 ```
 
+## Receiver sampling
+
+Pure light samples at a world-space point, for consumers that shade actors
+or other receivers from resolved lights: `sampleIlluminationAt` sums
+per-light scalars at a point, `lightSampleAt` samples one light, and
+`pointInPolygon` tests containment of the lit-area polygon (plain input
+data, resolved by the consumer against its own occlusion world). A point
+outside a light's polygon samples 0, so the hard visibility boundary
+holds for samples exactly as for the rendered glow; effects without a lit
+area (aura, sparkle — empty polygon) sample 0 everywhere. All coordinates
+are world pixels. The `total` is deliberately unclamped — clamp it for
+artwork/actor illumination, use the raw sum for glow overlap. No
+compositing, emission, projection or occluder policy lives here.
+
+```ts
+const sources: LightSampleSource[] = lights.map((l) => ({
+  center: l.center, radiusPx: l.radius, peak: l.intensity * l.intensityScale,
+  polygon: l.polygon,
+}));
+const { total, samples } = sampleIlluminationAt(sources, actorFeetPx, 'smooth');
+```
+
 ## Animation timing
 
 Effects are evaluated at a time you supply, in one of two timings (the
@@ -231,6 +253,11 @@ within one frame recomputes on every switch.
 | `diffuseFacing(normal, from, to)`                                                                     | The clamped Lambert cosine of the normal toward a point, in [0, 1]; zero normal = 0, co-located = 1, non-finite = 0                                          |
 | `surfaceIllumination(light, emitter, receiver, cellSize, profile?)`                                   | One receiver sampled against one emitter: `{ distance, falloff, facing, scalar }` — pure surface shading, no occlusion or visibility effect                   |
 | `SurfaceSample`                                                                                       | The result of `surfaceIllumination`: 3D distance, falloff scalar, diffuse facing and their product, all in [0, 1]                                            |
+| `pointInPolygon(point, polygon)`                                                                      | Ray-cast containment test (world pixels); degenerate polygons contain nothing, NaN points are outside                                                          |
+| `LightSampleSource`                                                                                   | One resolved light as a sample source: `center`, `radiusPx`, `peak` (intensity × animation scale, clamped) and the lit-area `polygon`, all in world pixels     |
+| `lightSampleAt(source, point, profile?)`                                                              | One light's sample at a point in [0, 1]: 0 outside the polygon, else `peak × falloff` at the normalized distance                                            |
+| `sampleIlluminationAt(sources, point, profile?)`                                                      | Every source sampled at a point: `{ samples, total }` — per-light scalars plus their unclamped sum                                                            |
+| `IlluminationSample`                                                                                  | The result of `sampleIlluminationAt`                                                                                                                         |
 | `hash01(n)`                                                                                           | A deterministic pseudo-random value in [0, 1) — flicker and sparkles render the same at the same instant                                                     |
 | `lightCenter(light, cellSize, timeMs?)`                                                               | The glow center in world pixels: the cell center, shifted by the alignment, plus the sway offset                                                             |
 | `isCeilingLight(light)`                                                                               | Whether the light shines down from above — fully illuminating and ignoring actors                                                                            |

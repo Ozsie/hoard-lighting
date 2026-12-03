@@ -48,6 +48,8 @@ export {
 } from './polygons';
 export { computeSparkles } from './sparkles';
 export type { Sparkle } from './sparkles';
+export { lightSampleAt, pointInPolygon, sampleIlluminationAt } from './samples';
+export type { IlluminationSample, LightSampleSource } from './samples';
 export { LightAlignment, LightEffect, LightOcclusion } from './types';
 export type {
   LightCellBlock,

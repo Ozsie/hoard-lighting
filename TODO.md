@@ -41,9 +41,9 @@ The package's visibility geometry is 2D and projection-independent. `Position` c
 
 Surface compositing, source emission, glow and actor artwork are renderer concerns. The package should expose only pure values or optional visual-occluder inputs needed for consumers to apply a consistent lighting model.
 
-- [ ] Identify and document the minimal receiver-sampling or optional visual-proxy contract required for actor-level illumination; avoid duplicating projection or asset knowledge.
-- [ ] Keep illumination sampling separate from rendering, emission/glow and game-owned actor or ceiling-light policy.
-- [ ] Add synthetic contract/math tests and verify the public surface and dependency-free boundary remain intact.
+- [x] Identify and document the minimal receiver-sampling or optional visual-proxy contract required for actor-level illumination; avoid duplicating projection or asset knowledge. (Done in 0.4.0: `src/samples.ts` — `pointInPolygon`, `LightSampleSource`, `lightSampleAt`, `sampleIlluminationAt` returning `{ samples, total }`; world-pixel units, polygon-gated so the hard visibility boundary holds for samples; `total` unclamped for the consumer to clamp or use as glow overlap. Visual-proxy data stays deferred to M5.)
+- [x] Keep illumination sampling separate from rendering, emission/glow and game-owned actor or ceiling-light policy. (The module is pure math over plain polygon/center/radius/peak data — no compositing, no emission, no occluder or ceiling-light semantics.)
+- [x] Add synthetic contract/math tests and verify the public surface and dependency-free boundary remain intact. (`src/samples.test.ts` covers containment, concave polygons, degenerate/NaN inputs, radius-edge and out-of-range distances, peak clamping, falloff-curve equivalence with `lightFalloffAt`, polygon gating and unclamped sums; boundary and public-surface tests pass.)
 
 **Handoff and acceptance:** Scene consumers own artwork modulation and compositing; the game owns actor visual positions and compatibility decisions. Do not redefine full-cell actor blocking or ceiling-light behavior through an additive data contract.
 
@@ -63,7 +63,7 @@ Build optional shadow computation on the M3 geometry contract and profile it bef
 - [ ] Keep the package dependency-free and callback/environment-driven; add no game, scene, canvas, Svelte or i18n imports.
 - [ ] Export each intended API only through `src/index.ts`; update `README.md` contracts and examples with the implementation, including the actual `animatedLightSignature(light, timeMs)` signature when that API is changed.
 - [ ] Add synthetic-environment and boundary/public-surface coverage for each new contract; package tests establish math and geometry, not renderer appearance or raster performance.
-- [x] Coordinate package release/version and consumer adoption before relying on new fields or changing visual defaults: v0.3.0 is published and adds the M3 surface-geometry contracts (`Vec3`, `EmitterGeometry`, `ReceiverGeometry`, `SurfaceSample`, `DEFAULT_EMITTER_HEIGHT_PX`, `emitterPosition3D`, `distance3D`, `diffuseFacing`, `surfaceIllumination`); the game consumes `^0.3.0` (falloff profiles resolved into scene light views, interpolated flicker in use, M3 geometry resolved into scene wall-face light views). Game acceptance and implementation ownership are in the [matching game milestones](../drakriddarna/TODO-lighting.md).
+- [x] Coordinate package release/version and consumer adoption before relying on new fields or changing visual defaults: v0.3.0 is published and adds the M3 surface-geometry contracts (`Vec3`, `EmitterGeometry`, `ReceiverGeometry`, `SurfaceSample`, `DEFAULT_EMITTER_HEIGHT_PX`, `emitterPosition3D`, `distance3D`, `diffuseFacing`, `surfaceIllumination`); the game consumes `^0.3.0` (falloff profiles resolved into scene light views, interpolated flicker in use, M3 geometry resolved into scene wall-face light views); v0.4.0 adds the M4 receiver sampling (`pointInPolygon`, `LightSampleSource`, `lightSampleAt`, `sampleIlluminationAt`) for actor-level illumination. Game acceptance and implementation ownership are in the [matching game milestones](../drakriddarna/TODO-lighting.md).
 
 ## Cache safety — existing proposal
 
